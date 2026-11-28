@@ -1,0 +1,10 @@
+Require all denied
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(auth|budgets|calendar|errors|home|landing|partials|savings|transactions)(/|$) - [F,L]
+</IfModule>
+
+<FilesMatch "^(index|login|register|logout|dashboard|transactions|edit_transaction|delete_transaction|budgets|edit_budget|delete_budget|savings|edit_savings_goal|delete_savings_goal|contribute_savings|calendar|calendar_events|add_reminder|edit_reminder|delete_reminder|landing)\.php$">
+    Require all granted
+</FilesMatch>

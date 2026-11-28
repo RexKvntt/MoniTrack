@@ -4,76 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Core\Database;
 use DateTimeImmutable;
 use DateTimeZone;
 
 final class RecurringExpense
 {
     public const FREQUENCIES = ['Daily', 'Weekly', 'Monthly', 'Yearly'];
-
-    public static function findForTransaction(int $transactionId, int $userId): ?array
-    {
-        $statement = Database::connection()->prepare(
-            'SELECT recurring_expense_id, user_id, source_transaction_id, frequency,
-                    interval_count, next_due_date, end_date, is_active
-             FROM recurring_expenses
-             WHERE source_transaction_id = :transaction_id AND user_id = :user_id'
-        );
-        $statement->execute(['transaction_id' => $transactionId, 'user_id' => $userId]);
-        $schedule = $statement->fetch();
-        return $schedule ?: null;
-    }
-
-    public static function saveForTransaction(int $transactionId, int $userId, array $data): void
-    {
-        $existing = self::findForTransaction($transactionId, $userId);
-        if ($existing !== null) {
-            $statement = Database::connection()->prepare(
-                'UPDATE recurring_expenses
-                 SET frequency = :frequency, interval_count = :interval_count,
-                     next_due_date = :next_due_date, end_date = :end_date, is_active = :is_active
-                 WHERE recurring_expense_id = :recurring_expense_id
-                   AND source_transaction_id = :transaction_id AND user_id = :user_id'
-            );
-            $statement->execute([
-                'frequency' => $data['frequency'],
-                'interval_count' => $data['interval_count'],
-                'next_due_date' => $data['next_due_date'],
-                'end_date' => $data['end_date'] !== '' ? $data['end_date'] : null,
-                'is_active' => $data['recurring_active'] ? 'true' : 'false',
-                'recurring_expense_id' => $existing['recurring_expense_id'],
-                'transaction_id' => $transactionId,
-                'user_id' => $userId,
-            ]);
-            return;
-        }
-
-        $statement = Database::connection()->prepare(
-            'INSERT INTO recurring_expenses
-                (user_id, source_transaction_id, frequency, interval_count, next_due_date, end_date, is_active)
-             VALUES (:user_id, :transaction_id, :frequency, :interval_count, :next_due_date, :end_date, :is_active)'
-        );
-        $statement->execute([
-            'user_id' => $userId,
-            'transaction_id' => $transactionId,
-            'frequency' => $data['frequency'],
-            'interval_count' => $data['interval_count'],
-            'next_due_date' => $data['next_due_date'],
-            'end_date' => $data['end_date'] !== '' ? $data['end_date'] : null,
-            'is_active' => $data['recurring_active'] ? 'true' : 'false',
-        ]);
-    }
-
-    public static function deleteForTransaction(int $transactionId, int $userId): bool
-    {
-        $statement = Database::connection()->prepare(
-            'DELETE FROM recurring_expenses
-             WHERE source_transaction_id = :transaction_id AND user_id = :user_id'
-        );
-        $statement->execute(['transaction_id' => $transactionId, 'user_id' => $userId]);
-        return $statement->rowCount() > 0;
-    }
 
     public static function isActive(mixed $value): bool
     {

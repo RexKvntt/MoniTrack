@@ -1,0 +1,22 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) session_start();
+require_once dirname(__DIR__, 2) . '/models/budgetModel.php';
+$model = new \App\Models\BudgetModel(); $userId = \App\Core\Auth::user()['user_id']; $formMode = $formMode ?? 'create';
+if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { $pageData = $model->save($userId, $formMode === 'edit'); if (isset($pageData['success'])) { flash('success', $pageData['success']); redirect('/views/budgets.php'); } }
+else { $pageData = $formMode === 'edit' ? $model->editForm($userId) : $model->form($userId); }
+if ($pageData === null || !empty($pageData['not_found'])) { http_response_code(404); require dirname(__DIR__) . '/errors/not_found.php'; return; }
+extract($pageData, EXTR_SKIP);
+$editing = $budget !== null;
+?>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= $editing?'Edit':'Add' ?> budget | MoniTrack</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="<?= e(url('/assets/css/style.css')) ?>" rel="stylesheet"></head>
+<body class="app-page"><?php $activePage = 'budgets'; require __DIR__ . '/../partials/navigation.php'; ?>
+<main class="container form-shell"><a class="back-link" href="<?= e(url('/views/budgets.php')) ?>">← Budgets</a><p class="eyebrow">SPENDING PLAN</p><h1 class="page-title"><?= $editing?'Edit budget':'Create a budget' ?></h1><p class="muted">Choose an expense category and the dates this allocation covers.</p>
+<?php if($errors!==[]): ?><div class="alert alert-danger" role="alert"><strong>Review the highlighted fields.</strong></div><?php endif; ?>
+<form class="form-panel" method="post" action="<?= e(url($editing?'/views/edit_budget.php':'/views/edit_budget.php')) ?>" data-client-validation novalidate><?= csrf_field() ?><?php if($editing): ?><input type="hidden" name="budget_id" value="<?= (int)$budget['budget_id'] ?>"><?php endif; ?>
+<div class="row g-3"><div class="col-md-6"><label class="form-label" for="category_id">Expense category <span class="required-mark">*</span></label><select class="form-select <?= isset($errors['category_id'])?'is-invalid':'' ?>" id="category_id" name="category_id" required><option value="">Choose a category</option><?php foreach($categories as $category): ?><option value="<?= (int)$category['category_id'] ?>" <?= (string)($values['category_id']??'')===(string)$category['category_id']?'selected':'' ?>><?= e($category['category_name']) ?></option><?php endforeach; ?></select><?php if(isset($errors['category_id'])): ?><div class="invalid-feedback"><?= e($errors['category_id']) ?></div><?php endif; ?></div>
+<div class="col-md-6"><label class="form-label" for="amount">Allocated amount <span class="required-mark">*</span></label><div class="input-group"><span class="input-group-text">₱</span><input class="form-control <?= isset($errors['amount'])?'is-invalid':'' ?>" type="number" id="amount" name="amount" data-positive-money value="<?= old($values,'amount') ?>" min="0.01" max="9999999999.99" step="0.01" required></div><?php if(isset($errors['amount'])): ?><div class="text-danger small mt-1"><?= e($errors['amount']) ?></div><?php endif; ?></div>
+<div class="col-md-6"><label class="form-label" for="start_date">Start date <span class="required-mark">*</span></label><input class="form-control <?= isset($errors['start_date'])?'is-invalid':'' ?>" type="date" id="start_date" name="start_date" data-range-start="budget" value="<?= old($values,'start_date') ?>" required><?php if(isset($errors['start_date'])): ?><div class="invalid-feedback"><?= e($errors['start_date']) ?></div><?php endif; ?></div>
+<div class="col-md-6"><label class="form-label" for="end_date">End date <span class="required-mark">*</span></label><input class="form-control <?= isset($errors['end_date'])?'is-invalid':'' ?>" type="date" id="end_date" name="end_date" data-range-end="budget" value="<?= old($values,'end_date') ?>" required><?php if(isset($errors['end_date'])): ?><div class="invalid-feedback"><?= e($errors['end_date']) ?></div><?php endif; ?></div></div>
+<div class="form-actions"><a class="btn btn-outline-secondary" href="<?= e(url('/views/budgets.php')) ?>">Cancel</a><button class="btn btn-primary" type="submit"><?= $editing?'Save changes':'Create budget' ?></button></div></form></main><script src="<?= e(url('/assets/js/script.js')) ?>" defer></script></body></html>
